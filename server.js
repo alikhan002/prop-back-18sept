@@ -35,11 +35,28 @@ const PORT = process.env.PORT || 5002
 app.use(helmet()) // Security headers
 
 // CORS configuration with cache control headers
+const allowedOrigins = [
+  'http://localhost:3000',
+  'http://localhost:3001',
+  'https://your-vercel-app.vercel.app', // Replace with your actual Vercel domain
+  process.env.FRONTEND_URL
+].filter(Boolean)
+
 app.use(cors({
-  origin: '*',
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true)
+    
+    if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
+      callback(null, true)
+    } else {
+      callback(new Error('Not allowed by CORS'))
+    }
+  },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  exposedHeaders: ['Content-Length', 'X-Requested-With']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  exposedHeaders: ['Content-Length', 'X-Requested-With'],
+  credentials: true
 }))
 
 // Add cache control headers to all responses
@@ -50,6 +67,12 @@ app.use((req, res, next) => {
     'Expires': '0',
     'Surrogate-Control': 'no-store'
   })
+  next()
+})
+
+// Request logging middleware
+app.use((req, res, next) => {
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.path} - Origin: ${req.get('origin') || 'No origin'}`)
   next()
 })
 
@@ -67,7 +90,7 @@ app.use('/uploads', (req, res, next) => {
 }, express.static(path.join(__dirname, 'uploads')))
 
 // Routes
-app.use('/properties', propertiesRoutes)
+app.use('/api/properties', propertiesRoutes)
 app.use('/api/contact', contactRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/posts', postsRoutes) // This route handles all post-related endpoints
