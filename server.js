@@ -67,7 +67,7 @@ app.use('/uploads', (req, res, next) => {
 }, express.static(path.join(__dirname, 'uploads')))
 
 // Routes
-app.use('/api/properties', propertiesRoutes)
+app.use('/properties', propertiesRoutes)
 app.use('/api/contact', contactRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/posts', postsRoutes) // This route handles all post-related endpoints
